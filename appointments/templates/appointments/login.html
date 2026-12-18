@@ -1,0 +1,21 @@
+{% extends "appointments/base.html" %}
+{% block title %}Login | Digital Appointments{% endblock %}
+{% block content %}
+<section class="login-layout">
+    <div class="login-hero"><div class="login-hero-inner">
+        {% if internal %}<h1>Internal appointment management</h1><p>Sign in to manage appointments within your allocated planning area &rarr;</p>
+        {% else %}<h1>Login to book an appointment digitally</h1><p>Simply enter your login details below to arrange a visit &rarr;</p>{% endif %}
+    </div></div>
+    <div class="login-panel"><div class="login-card">
+        <h2>{% if internal %}Employee login{% else %}Log in{% endif %}</h2>
+        <div class="required-note"><span>*</span> Indicates a required field</div>
+        <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+            <div class="form-row">{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</div>
+            <div class="form-row">{{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}</div>
+            <button type="submit" class="login-submit">Submit</button>
+        </form>
+        {% if internal %}<p>Authorised personnel only. Academic equivalent of corporate SSO.</p>{% endif %}
+        <p>Fictional demonstration – not a live customer service.</p>
+    </div></div>
+</section>
+{% endblock %}

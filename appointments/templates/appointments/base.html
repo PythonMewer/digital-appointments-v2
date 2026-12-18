@@ -1,0 +1,29 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Digital Appointments{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'appointments/dab.css' %}">
+</head>
+<body class="{% if internal %}internal{% endif %}">
+    <div class="site-shell">
+        <header class="topbar">
+            <a href="{% if internal %}{% url 'internal_login' %}{% else %}{% url 'customer_login' %}{% endif %}" class="brand">
+                <div class="brand-mark">NW</div>
+                <div class="brand-text">Northumbrian Water Group<small>Digital Appointments{% if internal %} – Internal{% endif %}</small></div>
+            </a>
+            {% if user.is_authenticated %}
+                <form method="post" action="{% if user.is_superuser or user.plannerprofile %}{% url 'internal_logout' %}{% else %}{% url 'customer_logout' %}{% endif %}">
+                    {% csrf_token %}<button class="account-link" type="submit">Log out</button>
+                </form>
+            {% endif %}
+        </header>
+        <main class="page-content">
+            {% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>
