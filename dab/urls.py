@@ -19,3 +19,7 @@ urlpatterns += [
     path("customer/appointments/<str:sp_id>/", views.customer_detail, name="customer_detail"),
     path("internal/appointments/<str:sp_id>/", views.internal_detail, name="internal_detail"),
 ]
+urlpatterns += [
+    path("customer/appointments/<str:sp_id>/book/", views.customer_book, name="customer_book"),
+    path("internal/appointments/<str:sp_id>/book/", views.internal_book, name="internal_book"),
+]

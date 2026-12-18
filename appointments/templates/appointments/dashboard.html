@@ -4,12 +4,32 @@
 <div class="content-card">
     <h1>{% if internal %}{% if administrator %}Administrator{% else %}Planner{% endif %}{% else %}Customer{% endif %} Dashboard</h1>
     {% if internal %}<p>Select a customer to view or manage their appointments.</p>{% else %}<p>View your premise details and arrange a visit.</p>{% endif %}
-    <div class="table-scroll"><table>
-        <thead><tr><th>Name</th><th>Address</th><th>Dispatch Group</th><th>Service Point</th><th>Action</th></tr></thead>
+    <div class="table-scroll"><table class="dashboard-table">
+        <thead><tr><th>Name</th><th>Address</th>{% if internal %}<th>Dispatch Group</th><th>Service Point</th>{% endif %}<th>Action</th></tr></thead>
         <tbody>{% for point in points %}<tr>
-            <td>{{ point.premise.account.person.user.get_full_name }}</td><td>{{ point.premise.address }}</td><td>{{ point.premise.dispatch_group_id }}</td><td>{{ point.pk }}</td>
-            <td><a class="button" href="{% if internal %}{% url 'internal_detail' point.pk %}{% else %}{% url 'customer_detail' point.pk %}{% endif %}">View</a></td>
-        </tr>{% empty %}<tr><td colspan="5">No records available.</td></tr>{% endfor %}</tbody>
+            <td>{{ point.premise.account.person.user.get_full_name }}</td><td>{{ point.premise.address }}</td>{% if internal %}<td>{{ point.premise.dispatch_group_id }}</td><td>{{ point.pk }}</td>{% endif %}
+            <td><a class="button" href="{% if internal %}{% url 'internal_detail' point.pk %}{% else %}{% url 'customer_detail' point.pk %}{% endif %}">{% if internal or point.has_active_appointment %}View{% else %}New{% endif %}</a></td>
+        </tr>{% empty %}<tr><td colspan="{% if internal %}5{% else %}3{% endif %}">No records available.</td></tr>{% endfor %}</tbody>
     </table></div>
+    {% if internal and page_obj %}
+        <nav class="dashboard-pagination" aria-label="Customer records pagination">
+            {% if page_obj.paginator.count %}
+                <p>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} records.</p>
+            {% endif %}
+            {% if page_obj.has_other_pages %}
+                <div class="pagination-links">
+                    {% if page_obj.has_previous %}
+                        <a class="button button-secondary" href="?page=1">First</a>
+                        <a class="button button-secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% endif %}
+                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a class="button button-secondary" href="?page={{ page_obj.next_page_number }}">Next</a>
+                        <a class="button button-secondary" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </nav>
+    {% endif %}
 </div>
 {% endblock %}

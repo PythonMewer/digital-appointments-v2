@@ -56,3 +56,12 @@ tr:last-child td { border-bottom: none; }
     .login-hero { padding: 10px 4px 0; } .login-panel { padding-top: 0; }
     .login-card { max-width: 100%; } .content-card { padding: 18px; }
 }
+
+/* Keep the dashboard buttons in line with the customer details. */
+.dashboard-table td { vertical-align: middle; }
+
+/* Keep page navigation tidy on smaller screens. */
+.dashboard-pagination { margin-top: 18px; }
+.dashboard-pagination p { margin: 0 0 12px; }
+.pagination-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pagination-links span { color: var(--text-mid); }
