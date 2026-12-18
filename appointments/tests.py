@@ -12,9 +12,20 @@ from django.utils import timezone
 
 from . import services
 from .availability import booking_days
-from .models import (Account, AppointmentPeriod, AuditEvent, DispatchGroup, FieldActivity,
-                     FieldActivityStatus, FieldActivityType, Person, PlannerProfile,
-                     PlanningArea, Premise, ServicePoint)
+from .models import (
+    Account,
+    AppointmentPeriod,
+    AuditEvent,
+    DispatchGroup,
+    FieldActivity,
+    FieldActivityStatus,
+    FieldActivityType,
+    Person,
+    PlannerProfile,
+    PlanningArea,
+    Premise,
+    ServicePoint,
+)
 
 User = get_user_model()
 TEST_PASSWORD = "Temporary-test-only!92z"
@@ -285,7 +296,8 @@ class ConcurrencyTests(TransactionTestCase):
                 results.append("booked")
             except ValidationError:
                 results.append("rejected")
-            except Exception as exc:
+            # Capture unexpected worker failures for assertion in the main test thread.
+            except Exception as exc:  # noqa: BLE001
                 results.append(type(exc).__name__)
             finally:
                 close_old_connections()
@@ -406,6 +418,7 @@ class SecurityTests(TestCase):
 
     def test_activation_expired_code_rejected(self):
         from datetime import timedelta
+
         from django.contrib.auth.tokens import default_token_generator
         self.customer.set_unusable_password()
         self.customer.save(update_fields=["password"])

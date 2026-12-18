@@ -1,3 +1,5 @@
+﻿from typing import ClassVar
+
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
@@ -76,7 +78,7 @@ class AppointmentPeriod(models.Model):
     dab_appointments = models.PositiveIntegerField(default=0)
 
     class Meta:
-        constraints = [
+        constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(condition=Q(ends_at__gt=F("starts_at")), name="period_valid_range"),
             models.CheckConstraint(condition=Q(max_appointments__gte=F("existing_appointments") + F("dab_appointments")), name="period_capacity"),
             models.UniqueConstraint(fields=["dispatch_group", "starts_at", "ends_at"], name="unique_period"),
@@ -87,7 +89,7 @@ class AppointmentPeriod(models.Model):
         return self.max_appointments - self.existing_appointments - self.dab_appointments
 
     def __str__(self):
-        return f"{timezone.localtime(self.starts_at):%a %d %b %Y %H:%M}–{timezone.localtime(self.ends_at):%H:%M} ({self.remaining} available)"
+        return f"{timezone.localtime(self.starts_at):%a %d %b %Y %H:%M}â€“{timezone.localtime(self.ends_at):%H:%M} ({self.remaining} available)"
 
 
 class FieldActivityType(models.Model):
@@ -95,7 +97,7 @@ class FieldActivityType(models.Model):
     description = models.CharField(max_length=100)
 
     def __str__(self):
-        return f"{self.code} – {self.description}"
+        return f"{self.code} â€“ {self.description}"
 
 
 class FieldActivityStatus(models.Model):
@@ -118,7 +120,8 @@ class FieldActivity(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["service_point"], condition=Q(status_id__in=ACTIVE_STATUSES), name="one_active_per_point")]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+             models.UniqueConstraint(fields=["service_point"], condition=Q(status_id__in=ACTIVE_STATUSES), name="one_active_per_point")]
 
 
 class AuditEvent(models.Model):
@@ -128,3 +131,4 @@ class AuditEvent(models.Model):
     old_period = models.ForeignKey(AppointmentPeriod, null=True, on_delete=models.PROTECT, related_name="audit_old")
     new_period = models.ForeignKey(AppointmentPeriod, null=True, on_delete=models.PROTECT, related_name="audit_new")
     timestamp = models.DateTimeField(auto_now_add=True)
+

@@ -5,7 +5,13 @@ from django.db import transaction
 from django.db.models import F
 
 from .availability import available_periods, change_block_reason
-from .models import ACTIVE_STATUSES, AppointmentPeriod, AuditEvent, FieldActivity, ServicePoint
+from .models import (
+    ACTIVE_STATUSES,
+    AppointmentPeriod,
+    AuditEvent,
+    FieldActivity,
+    ServicePoint,
+)
 from .roles import allowed_fa_types, role, scoped_points
 
 

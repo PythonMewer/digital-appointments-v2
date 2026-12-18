@@ -9,8 +9,16 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from appointments.models import (
-    Account, AppointmentPeriod, DispatchGroup, FieldActivityStatus,
-    FieldActivityType, Person, PlannerProfile, PlanningArea, Premise, ServicePoint,
+    Account,
+    AppointmentPeriod,
+    DispatchGroup,
+    FieldActivityStatus,
+    FieldActivityType,
+    Person,
+    PlannerProfile,
+    PlanningArea,
+    Premise,
+    ServicePoint,
 )
 
 User = get_user_model()

@@ -1,9 +1,9 @@
 from django.contrib import admin
-from django.urls import path
 from django.shortcuts import redirect
-from appointments import auth_views
-from appointments import registration
-from appointments import views
+from django.urls import path
+
+from appointments import auth_views, registration, views
+
 urlpatterns = [
     path("", lambda request: redirect("customer_login")),
     path("customer/login/", auth_views.customer_login, name="customer_login"),

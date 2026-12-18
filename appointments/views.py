@@ -1,20 +1,20 @@
-from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef, Subquery
 from urllib.parse import urlencode
-from django.shortcuts import get_object_or_404, render, redirect
-from django.urls import reverse
-from django.contrib import messages
-from django.db import transaction
-from django.core.exceptions import PermissionDenied, ValidationError
-from django.views.decorators.http import require_POST
-from . import services
-from .forms import BookingForm, PeriodForm
 
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Exists, OuterRef, Subquery
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from . import services
 from .auth_views import portal_required
 from .availability import available_periods, change_block_reason
+from .forms import BookingForm, PeriodForm
 from .models import ACTIVE_STATUSES, AppointmentPeriod, FieldActivity
 from .roles import role, scoped_points
-
 
 DASHBOARD_PAGE_SIZE = 25
 CAPACITY_PAGE_SIZE = 25

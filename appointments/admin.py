@@ -1,6 +1,19 @@
 from django.contrib import admin
 
-from .models import Account, AppointmentPeriod, AuditEvent, DispatchGroup, FieldActivity, FieldActivityStatus, FieldActivityType, Person, PlannerProfile, PlanningArea, Premise, ServicePoint
+from .models import (
+    Account,
+    AppointmentPeriod,
+    AuditEvent,
+    DispatchGroup,
+    FieldActivity,
+    FieldActivityStatus,
+    FieldActivityType,
+    Person,
+    PlannerProfile,
+    PlanningArea,
+    Premise,
+    ServicePoint,
+)
 
 
 class InspectionAdmin(admin.ModelAdmin):
