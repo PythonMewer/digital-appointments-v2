@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path
 from django.shortcuts import redirect
 from appointments import auth_views
+from appointments import registration
 urlpatterns = [
     path("", lambda request: redirect("customer_login")),
     path("customer/login/", auth_views.customer_login, name="customer_login"),
@@ -12,3 +13,4 @@ urlpatterns = [
     path("internal/dashboard/", auth_views.internal_dashboard, name="internal_dashboard"),
     path("django-admin/", admin.site.urls),
 ]
+urlpatterns += [path("customer/register/", registration.register, name="register"), path("customer/password-reset/", registration.register, name="password_reset")]

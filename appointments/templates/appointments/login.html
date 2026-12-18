@@ -14,7 +14,7 @@
             <div class="form-row">{{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}</div>
             <button type="submit" class="login-submit">Submit</button>
         </form>
-        {% if internal %}<p>Authorised personnel only. Academic equivalent of corporate SSO.</p>{% endif %}
+        {% if internal %}<p>Authorised personnel only. Academic equivalent of corporate SSO.</p>{% else %}<p><a href="{% url 'register' %}">Register or reset your password</a></p>{% endif %}
         <p>Fictional demonstration – not a live customer service.</p>
     </div></div>
 </section>
