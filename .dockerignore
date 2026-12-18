@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+.env
+**/__pycache__
+*.sqlite3
+.coverage
+htmlcov
+staticfiles
+
+data/
+evidence/
+*.db
+.env.*
