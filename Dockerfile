@@ -4,6 +4,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home --uid 10001 dab
 COPY --chown=dab:dab . .
+
+# Prepare the static files directory for the non-root application user.
+RUN mkdir -p /app/staticfiles && chown dab:dab /app/staticfiles
+
 USER dab
 RUN python manage.py collectstatic --noinput
 EXPOSE 8000
