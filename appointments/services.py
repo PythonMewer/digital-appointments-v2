@@ -98,8 +98,6 @@ def _move(point, activity, period_id):
 
 @transaction.atomic
 def reschedule(user, sp_id, fa_id, period_id):
-    if role(user) != "Customer":
-        raise PermissionDenied
     point = _point(user, sp_id)
     activity = _active(point, fa_id, user)
     old, new = _move(point, activity, period_id)
@@ -111,3 +109,15 @@ def reschedule(user, sp_id, fa_id, period_id):
     replacement = _create(point, new, user, activity.fa_type_id, status="Rescheduled")
     _audit(replacement, user, "Replacement", old, new)
     return replacement
+
+
+@transaction.atomic
+def cancel(user, sp_id, fa_id):
+    point = _point(user, sp_id)
+    activity = _active(point, fa_id, user)
+    period = _periods(activity.period_id)[activity.period_id]
+    _release(period)
+    activity.status_id = "Cancelled"
+    activity.updated_by = user
+    activity.save()
+    _audit(activity, user, "Cancelled", old=period)
