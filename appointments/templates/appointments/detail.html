@@ -1,0 +1,35 @@
+{% extends "appointments/base.html" %}
+{% block content %}
+<div class="content-card">
+    <h1>Appointment details</h1>
+    <p><strong>Name:</strong> {{ customer.get_full_name }}</p>
+    <p><strong>Email:</strong> {{ customer.email }}</p>
+    <h2>Premise details</h2>
+    <div class="table-scroll"><table>
+        <tr><th>Address</th><td>{{ point.premise.address }}</td></tr>
+        <tr><th>Postcode</th><td>{{ point.premise.postcode }}</td></tr>
+        <tr><th>Dispatch Group</th><td>{{ point.premise.dispatch_group_id }}</td></tr>
+        <tr><th>Service Point</th><td>{{ point.pk }}</td></tr>
+    </table></div>
+    {% if active %}
+        <h2>Your appointment</h2>
+        <div class="table-scroll"><table>
+            <tr><th>FA ID</th><td>{{ active.pk }}</td></tr>
+            <tr><th>FA Type</th><td>{{ active.fa_type }}</td></tr>
+            <tr><th>Start</th><td>{{ active.period.starts_at }}</td></tr>
+            <tr><th>End</th><td>{{ active.period.ends_at }}</td></tr>
+            <tr><th>Status</th><td>{{ active.status_id }}</td></tr>
+        </table></div>
+        {% if change_message %}<p>{{ change_message }}</p>{% endif %}
+
+
+    {% else %}
+        <h2>No appointment found</h2><p>There is no active appointment for this service point.</p>
+
+    {% endif %}
+    <h2>Available appointment periods</h2>
+    <ul>{% for period in periods %}<li>{{ period }}</li>{% empty %}<li>No appointments available within the next five working days.</li>{% endfor %}</ul>
+    {% if internal %}<h2>Field Activity history</h2><div class="table-scroll"><table><tr><th>FA ID</th><th>Type</th><th>Status</th><th>Period</th></tr>{% for fa in activities %}<tr><td>{{ fa.pk }}</td><td>{{ fa.fa_type_id }}</td><td>{{ fa.status_id }}</td><td>{{ fa.period }}</td></tr>{% empty %}<tr><td colspan="4">No Field Activities.</td></tr>{% endfor %}</table></div>{% endif %}
+    <p><a class="button button-secondary" href="{% if internal %}{% url 'internal_dashboard' %}{% else %}{% url 'customer_dashboard' %}{% endif %}">Back to dashboard</a></p>
+</div>
+{% endblock %}
