@@ -24,3 +24,9 @@ urlpatterns += [
     path("internal/appointments/<str:sp_id>/book/", views.internal_book, name="internal_book"),
 ]
 urlpatterns += [path("customer/appointments/<str:sp_id>/<str:fa_id>/edit/", views.customer_reschedule, name="customer_reschedule")]
+urlpatterns += [path("internal/appointments/<str:sp_id>/<str:fa_id>/edit/", views.internal_reschedule, name="internal_reschedule")]
+urlpatterns += [
+    path("customer/appointments/<str:sp_id>/<str:fa_id>/cancel/", views.customer_cancel, name="customer_cancel"),
+    path("internal/appointments/<str:sp_id>/<str:fa_id>/cancel/", views.internal_cancel, name="internal_cancel"),
+]
+urlpatterns += [path("internal/capacity/", views.capacity, name="capacity"), path("internal/capacity/<str:period_id>/", views.change_capacity, name="change_capacity")]

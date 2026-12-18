@@ -136,3 +136,35 @@ tr:last-child td { border-bottom: none; }
     .dashboard-summary, .dashboard-filters { grid-template-columns: 1fr; }
     .dashboard-summary { gap: 10px; }
 }
+
+/* Keep the capacity figures and amendment controls aligned on one row. */
+.capacity-card .table-scroll { max-width: 100%; overflow-x: auto; }
+.capacity-table { width: 100%; min-width: max-content; }
+.capacity-table th, .capacity-table td {
+    padding: 12px 12px;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    font-size: 14px;
+}
+.capacity-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin: 0;
+}
+.capacity-form input[type="number"] {
+    flex: 0 0 104px;
+    width: 104px;
+    min-width: 0;
+    padding: 9px 10px;
+    min-height: 40px;
+}
+.capacity-form button {
+    flex: 0 0 auto;
+    padding: 10px 20px;
+    min-height: 40px;
+    white-space: nowrap;
+}

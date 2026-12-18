@@ -2,7 +2,9 @@ from django.core.paginator import Paginator
 from django.db.models import Exists, OuterRef, Subquery
 from urllib.parse import urlencode
 from django.shortcuts import get_object_or_404, render, redirect
+from django.urls import reverse
 from django.contrib import messages
+from django.db import transaction
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.views.decorators.http import require_POST
 from . import services
@@ -10,11 +12,12 @@ from .forms import BookingForm, PeriodForm
 
 from .auth_views import portal_required
 from .availability import available_periods, change_block_reason
-from .models import ACTIVE_STATUSES, FieldActivity
+from .models import ACTIVE_STATUSES, AppointmentPeriod, FieldActivity
 from .roles import role, scoped_points
 
 
 DASHBOARD_PAGE_SIZE = 25
+CAPACITY_PAGE_SIZE = 25
 
 
 def _dashboard(request, internal):
@@ -161,3 +164,81 @@ def _reschedule(request, sp_id, fa_id, internal):
 @require_POST
 def customer_reschedule(request, sp_id, fa_id):
     return _reschedule(request, sp_id, fa_id, False)
+
+
+@portal_required(internal=True)
+@require_POST
+def internal_reschedule(request, sp_id, fa_id):
+    return _reschedule(request, sp_id, fa_id, True)
+
+
+def _cancel(request, sp_id, fa_id, internal):
+    point = get_object_or_404(scoped_points(request.user), pk=sp_id)
+    activity = get_object_or_404(FieldActivity, pk=fa_id, service_point=point, status_id__in=ACTIVE_STATUSES)
+    # Recheck the date even if the customer follows an old cancellation link.
+    if request.method == "GET" and (blocked := change_block_reason(activity, request.user)):
+        messages.error(request, blocked)
+        return redirect("internal_detail" if internal else "customer_detail", sp_id=sp_id)
+    if request.method == "POST":
+        try:
+            services.cancel(request.user, point.pk, activity.pk)
+            messages.success(request, "Appointment cancelled successfully.")
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("internal_detail" if internal else "customer_detail", sp_id=sp_id)
+    return render(request, "appointments/confirm.html", {"point": point, "activity": activity, "internal": internal})
+
+
+@portal_required()
+def customer_cancel(request, sp_id, fa_id):
+    return _cancel(request, sp_id, fa_id, False)
+
+
+@portal_required(internal=True)
+def internal_cancel(request, sp_id, fa_id):
+    return _cancel(request, sp_id, fa_id, True)
+
+
+@portal_required(internal=True)
+def capacity(request):
+    periods = AppointmentPeriod.objects.select_related("dispatch_group__area").order_by(
+        "dispatch_group_id", "starts_at", "pk"
+    )
+    if role(request.user) == "Planner":
+        periods = periods.filter(
+            dispatch_group__area__plannerprofile__user=request.user,
+            dispatch_group__area__plannerprofile__active=True,
+        )
+
+    # Apply the planner's area restriction before splitting the records into pages.
+    page = Paginator(periods, CAPACITY_PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(request, "appointments/capacity.html", {
+        "periods": page.object_list,
+        "page_obj": page,
+        "internal": True,
+        "administrator": role(request.user) == "Administrator",
+    })
+
+
+@portal_required(internal=True)
+@require_POST
+@transaction.atomic
+def change_capacity(request, period_id):
+    if role(request.user) != "Administrator":
+        raise PermissionDenied
+    period = get_object_or_404(AppointmentPeriod.objects.select_for_update(), pk=period_id)
+    try:
+        new_max = int(request.POST.get("capacity", ""))
+        if not period.existing_appointments + period.dab_appointments <= new_max <= 100000:
+            raise ValueError
+    except ValueError:
+        messages.error(request, "Capacity must be at least the number of existing and booked appointments.")
+    else:
+        period.max_appointments = new_max
+        period.save(update_fields=["max_appointments"])
+        messages.success(request, "Appointment capacity updated.")
+    # Return to the page the administrator was viewing.
+    page = request.POST.get("page")
+    if page:
+        return redirect(f"{reverse('capacity')}?{urlencode({'page': page})}")
+    return redirect("capacity")

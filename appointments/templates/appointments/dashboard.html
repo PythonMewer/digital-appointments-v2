@@ -4,6 +4,7 @@
 <div class="content-card">
     <h1>{% if internal %}{% if administrator %}Administrator{% else %}Planner{% endif %}{% else %}Customer{% endif %} Dashboard</h1>
     {% if internal %}<p>Select a customer to view or manage their appointments.</p>{% else %}<p>View your premise details and arrange a visit.</p>{% endif %}
+    {% if internal %}<p><a class="button button-secondary" href="{% url 'capacity' %}">View appointment capacity</a></p>{% endif %}
     {% if internal %}
         <div class="dashboard-summary" aria-label="Appointment totals for your authorised area">
             <div><span>Total customers</span><strong>{{ total_customers }}</strong></div>

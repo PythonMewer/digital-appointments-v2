@@ -1,0 +1,72 @@
+{% extends "appointments/base.html" %}
+{% block title %}Appointment capacity | Digital Appointments{% endblock %}
+{% block content %}
+<div class="content-card capacity-card">
+    <h1>Appointment capacity</h1>
+    <p>Existing allocations are held separately from bookings made in DAB.</p>
+
+    <div class="table-scroll">
+        <table class="capacity-table">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Dispatch Group</th>
+                    <th>Start</th>
+                    <th>Max</th>
+                    <th>Existing</th>
+                    <th>DAB</th>
+                    <th>Available</th>
+                    {% if administrator %}<th>Amend capacity</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for period in periods %}
+                    <tr>
+                        <td>{{ period.pk }}</td>
+                        <td>{{ period.dispatch_group_id }}</td>
+                        <td>{{ period.starts_at }}</td>
+                        <td>{{ period.max_appointments }}</td>
+                        <td>{{ period.existing_appointments }}</td>
+                        <td>{{ period.dab_appointments }}</td>
+                        <td>{{ period.remaining }}</td>
+                        {% if administrator %}
+                            <td>
+                                <form class="capacity-form" method="post" action="{% url 'change_capacity' period.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="page" value="{{ page_obj.number }}">
+                                    <input type="number" name="capacity" value="{{ period.max_appointments }}" min="0" max="100000" required aria-label="Maximum appointments for {{ period.pk }}">
+                                    <button type="submit">Save</button>
+                                </form>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="{% if administrator %}8{% else %}7{% endif %}">No appointment periods available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="dashboard-pagination" aria-label="Appointment capacity pagination">
+        {% if page_obj.paginator.count %}
+            <p>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} appointment periods.</p>
+        {% endif %}
+        {% if page_obj.has_other_pages %}
+            <div class="pagination-links">
+                {% if page_obj.has_previous %}
+                    <a class="button button-secondary" href="?page=1">First</a>
+                    <a class="button button-secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                {% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="button button-secondary" href="?page={{ page_obj.next_page_number }}">Next</a>
+                    <a class="button button-secondary" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </nav>
+    <div class="actions">
+        <a class="button button-secondary" href="{% url 'internal_dashboard' %}">Back</a>
+    </div>
+</div>
+{% endblock %}
