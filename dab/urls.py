@@ -23,3 +23,4 @@ urlpatterns += [
     path("customer/appointments/<str:sp_id>/book/", views.customer_book, name="customer_book"),
     path("internal/appointments/<str:sp_id>/book/", views.internal_book, name="internal_book"),
 ]
+urlpatterns += [path("customer/appointments/<str:sp_id>/<str:fa_id>/edit/", views.customer_reschedule, name="customer_reschedule")]

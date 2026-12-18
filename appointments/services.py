@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import F
 
-from .availability import available_periods
+from .availability import available_periods, change_block_reason
 from .models import ACTIVE_STATUSES, AppointmentPeriod, AuditEvent, FieldActivity, ServicePoint
 from .roles import allowed_fa_types, role, scoped_points
 
@@ -35,13 +35,13 @@ def _reserve(point, period):
         raise ValidationError("That appointment period is full.")
 
 
-def _create(point, period, actor, fa_type):
+def _create(point, period, actor, fa_type, status="Scheduled"):
     # The primary key is the final check against duplicate references.
     for _ in range(100):
         activity, created = FieldActivity.objects.get_or_create(
             fa_id=generate_fa_id(point.pk),
             defaults={"service_point": point, "period": period, "fa_type_id": fa_type,
-                      "status_id": "Scheduled", "created_by": actor, "updated_by": actor},
+                      "status_id": status, "created_by": actor, "updated_by": actor},
         )
         if created:
             return activity
@@ -66,3 +66,48 @@ def book(user, sp_id, period_id, fa_type=None):
     activity = _create(point, period, user, fa_type)
     _audit(activity, user, "Scheduled", new=period)
     return activity
+
+
+def _release(period):
+    # Existing allocations came from outside DAB and must not be reduced here.
+    changed = AppointmentPeriod.objects.filter(pk=period.pk, dab_appointments__gt=0).update(dab_appointments=F("dab_appointments") - 1)
+    if changed != 1:
+        raise ValidationError("The appointment capacity is inconsistent.")
+
+
+def _active(point, fa_id, user):
+    activity = FieldActivity.objects.filter(pk=fa_id, service_point=point, status_id__in=ACTIVE_STATUSES).first()
+    if not activity:
+        raise ValidationError("This appointment can no longer be changed.")
+    blocked = change_block_reason(activity, user)
+    if blocked:
+        raise ValidationError(blocked)
+    return activity
+
+
+def _move(point, activity, period_id):
+    if activity.period_id == period_id:
+        raise ValidationError("Please select a different appointment period.")
+    periods = _periods(activity.period_id, period_id)
+    old, new = periods[activity.period_id], periods.get(period_id)
+    # Reserve the new period before releasing the existing one. Any failure rolls back both.
+    _reserve(point, new)
+    _release(old)
+    return old, new
+
+
+@transaction.atomic
+def reschedule(user, sp_id, fa_id, period_id):
+    if role(user) != "Customer":
+        raise PermissionDenied
+    point = _point(user, sp_id)
+    activity = _active(point, fa_id, user)
+    old, new = _move(point, activity, period_id)
+    # Retain the cancelled FA and allocate a new reference for the replacement.
+    activity.status_id = "Cancelled"
+    activity.updated_by = user
+    activity.save()
+    _audit(activity, user, "Replaced", old=old)
+    replacement = _create(point, new, user, activity.fa_type_id, status="Rescheduled")
+    _audit(replacement, user, "Replacement", old, new)
+    return replacement

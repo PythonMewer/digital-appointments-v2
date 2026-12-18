@@ -4,12 +4,42 @@
 <div class="content-card">
     <h1>{% if internal %}{% if administrator %}Administrator{% else %}Planner{% endif %}{% else %}Customer{% endif %} Dashboard</h1>
     {% if internal %}<p>Select a customer to view or manage their appointments.</p>{% else %}<p>View your premise details and arrange a visit.</p>{% endif %}
+    {% if internal %}
+        <div class="dashboard-summary" aria-label="Appointment totals for your authorised area">
+            <div><span>Total customers</span><strong>{{ total_customers }}</strong></div>
+            <div><span>Active appointments</span><strong>{{ active_count }}</strong></div>
+            <div><span>Without appointment</span><strong>{{ unbooked_count }}</strong></div>
+        </div>
+        <form method="get" class="dashboard-filters" aria-label="Filter customer records">
+            <div><label for="status">Appointment status</label><select id="status" name="status">
+                <option value="">All customers</option>
+                <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active appointments</option>
+                <option value="none" {% if selected_status == 'none' %}selected{% endif %}>Without appointment</option>
+                <option value="Scheduled" {% if selected_status == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+                <option value="Rescheduled" {% if selected_status == 'Rescheduled' %}selected{% endif %}>Rescheduled</option>
+            </select></div>
+            <div><label for="group">Dispatch Group</label><select id="group" name="group">
+                <option value="">All authorised groups</option>
+                {% for group in dispatch_groups %}<option value="{{ group }}" {% if group == selected_group %}selected{% endif %}>{{ group }}</option>{% endfor %}
+            </select></div>
+            <div><label for="fa_type">Appointment type</label><select id="fa_type" name="fa_type">
+                <option value="">All appointment types</option>
+                <option value="SMRP" {% if selected_type == 'SMRP' %}selected{% endif %}>SMRP</option>
+                <option value="MINV" {% if selected_type == 'MINV' %}selected{% endif %}>MINV</option>
+                <option value="LKINV" {% if selected_type == 'LKINV' %}selected{% endif %}>LKINV</option>
+            </select></div>
+            <div class="filter-actions"><button type="submit">Apply filters</button><a class="button button-secondary" href="{% url 'internal_dashboard' %}">Clear filters</a></div>
+        </form>
+    {% endif %}
     <div class="table-scroll"><table class="dashboard-table">
-        <thead><tr><th>Name</th><th>Address</th>{% if internal %}<th>Dispatch Group</th><th>Service Point</th>{% endif %}<th>Action</th></tr></thead>
+        <thead><tr><th>Name</th><th>Address</th>{% if internal %}<th>Dispatch Group</th><th>Service Point</th><th>Appointment Status</th><th>FA Type</th><th>Appointment Date/Time</th>{% endif %}<th>Action</th></tr></thead>
         <tbody>{% for point in points %}<tr>
-            <td>{{ point.premise.account.person.user.get_full_name }}</td><td>{{ point.premise.address }}</td>{% if internal %}<td>{{ point.premise.dispatch_group_id }}</td><td>{{ point.pk }}</td>{% endif %}
-            <td><a class="button" href="{% if internal %}{% url 'internal_detail' point.pk %}{% else %}{% url 'customer_detail' point.pk %}{% endif %}">{% if internal or point.has_active_appointment %}View{% else %}New{% endif %}</a></td>
-        </tr>{% empty %}<tr><td colspan="{% if internal %}5{% else %}3{% endif %}">No records available.</td></tr>{% endfor %}</tbody>
+            <td>{{ point.premise.account.person.user.get_full_name }}</td><td>{{ point.premise.address }}</td>{% if internal %}<td>{{ point.premise.dispatch_group_id }}</td><td>{{ point.pk }}</td>
+            <td>{% if point.has_active_appointment %}<span class="appointment-status {% if point.active_status == 'Rescheduled' %}status-rescheduled{% else %}status-scheduled{% endif %}">{{ point.active_status }}</span>{% elif point.latest_status == 'Cancelled' %}<span class="appointment-status status-cancelled">Cancelled</span>{% elif point.latest_status == 'Completed' %}<span class="appointment-status status-inactive">Completed</span>{% else %}<span class="appointment-status status-inactive">Not booked</span>{% endif %}</td>
+            <td>{{ point.active_type|default:"—" }}</td>
+            <td>{% if point.has_active_appointment %}{{ point.active_start|date:"D d M Y H:i" }}–{{ point.active_end|date:"H:i" }}{% else %}—{% endif %}</td>{% endif %}
+            <td><a class="button" href="{% if internal %}{% url 'internal_detail' point.pk %}{% else %}{% url 'customer_detail' point.pk %}{% endif %}">{% if point.has_active_appointment %}View{% else %}New{% endif %}</a></td>
+        </tr>{% empty %}<tr><td colspan="{% if internal %}8{% else %}3{% endif %}">No records available.</td></tr>{% endfor %}</tbody>
     </table></div>
     {% if internal and page_obj %}
         <nav class="dashboard-pagination" aria-label="Customer records pagination">
@@ -19,13 +49,13 @@
             {% if page_obj.has_other_pages %}
                 <div class="pagination-links">
                     {% if page_obj.has_previous %}
-                        <a class="button button-secondary" href="?page=1">First</a>
-                        <a class="button button-secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                        <a class="button button-secondary" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page=1">First</a>
+                        <a class="button button-secondary" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
                     {% endif %}
                     <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
                     {% if page_obj.has_next %}
-                        <a class="button button-secondary" href="?page={{ page_obj.next_page_number }}">Next</a>
-                        <a class="button button-secondary" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                        <a class="button button-secondary" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                        <a class="button button-secondary" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.paginator.num_pages }}">Last</a>
                     {% endif %}
                 </div>
             {% endif %}

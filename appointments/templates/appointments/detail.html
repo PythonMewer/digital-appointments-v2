@@ -1,4 +1,4 @@
-{% extends "appointments/base.html" %}
+﻿{% extends "appointments/base.html" %}
 {% block content %}
 <div class="content-card">
     <h1>Appointment details</h1>
@@ -21,7 +21,7 @@
             <tr><th>Status</th><td>{{ active.status_id }}</td></tr>
         </table></div>
         {% if change_message %}<p>{{ change_message }}</p>{% endif %}
-
+        {% if can_change and not internal %}{% if periods %}<h3>{% if internal %}Edit{% else %}Reschedule{% endif %} Appointment</h3><form method="post" action="{% url 'customer_reschedule' point.pk active.pk %}">{% csrf_token %}{% if internal %}{{ period_form.as_p }}{% else %}{{ period_form.non_field_errors }}<p><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">{{ period_form.period.label_tag }}</span>{{ period_form.period.errors }}{{ period_form.period }}</p>{% endif %}<button type="submit">Save changes</button></form>{% else %}<p>No alternative appointment periods available.</p>{% endif %}{% endif %}
 
     {% else %}
         <h2>No appointment found</h2><p>There is no active appointment for this service point.</p>
@@ -34,3 +34,4 @@
     <p><a class="button button-secondary" href="{% if internal %}{% url 'internal_dashboard' %}{% else %}{% url 'customer_dashboard' %}{% endif %}">Back to dashboard</a></p>
 </div>
 {% endblock %}
+

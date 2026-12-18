@@ -57,11 +57,82 @@ tr:last-child td { border-bottom: none; }
     .login-card { max-width: 100%; } .content-card { padding: 18px; }
 }
 
-/* Keep the dashboard buttons in line with the customer details. */
+/* Dashboard layout: Stage 08 visual refinement. */
 .dashboard-table td { vertical-align: middle; }
-
-/* Keep page navigation tidy on smaller screens. */
+.dashboard-table .button { white-space: nowrap; min-width: 72px; text-align: center; padding: 10px 16px; }
 .dashboard-pagination { margin-top: 18px; }
 .dashboard-pagination p { margin: 0 0 12px; }
 .pagination-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pagination-links span { color: var(--text-mid); }
+
+/* Give the internal records table more room without widening login or detail pages. */
+.internal .page-content:has(.dashboard-table) {
+    width: calc(100% - 40px);
+    max-width: 1800px;
+    min-width: 0;
+}
+.internal .content-card:has(.dashboard-table) { padding: 26px; }
+
+/* Separate the summary figures from the search filters. */
+.dashboard-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 22px 0 26px;
+}
+.dashboard-summary > div {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    background: var(--nwg-blue-light);
+}
+.dashboard-summary span { display: block; color: var(--text-mid); font-size: 14px; line-height: 1.4; }
+.dashboard-summary strong { display: block; font-size: 28px; line-height: 1.2; color: var(--nwg-blue); margin-top: 8px; }
+
+/* Keep related filters together and leave space around the controls. */
+.dashboard-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 16px;
+    padding: 18px;
+    margin: 0 0 24px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f8fbff;
+}
+.dashboard-filters > div { min-width: 0; }
+.dashboard-filters label { margin: 0 0 8px; font-size: 14px; }
+.dashboard-filters select { padding: 11px 12px; min-height: 44px; }
+.dashboard-filters .filter-actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+.dashboard-filters .filter-actions .button, .dashboard-filters .filter-actions button { white-space: nowrap; padding: 11px 20px; }
+
+/* Keep all eight internal columns on one line; scroll the table on narrow screens. */
+.internal .content-card:has(.dashboard-table) .table-scroll { max-width: 100%; overflow-x: auto; margin: 0 0 18px; }
+.internal .dashboard-table { width: 100%; min-width: max-content; table-layout: auto; }
+.internal .dashboard-table th, .internal .dashboard-table td {
+    padding: 12px 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.internal .dashboard-table th:last-child, .internal .dashboard-table td:last-child { text-align: center; }
+.internal .dashboard-table .button { font-size: 13px; }
+.appointment-status { display: inline-block; border-radius: 12px; padding: 5px 9px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.status-scheduled { color: #166534; background: #dcfce7; }
+.status-rescheduled { color: #004a98; background: #eaf4ff; }
+.status-cancelled { color: #991b1b; background: #fee2e2; }
+.status-inactive { color: #475569; background: #f1f5f9; }
+
+@media (max-width: 900px) {
+    .internal .page-content:has(.dashboard-table) { width: calc(100% - 24px); }
+    .internal .content-card:has(.dashboard-table) { padding: 18px; }
+    .dashboard-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .dashboard-summary, .dashboard-filters { grid-template-columns: 1fr; }
+    .dashboard-summary { gap: 10px; }
+}
