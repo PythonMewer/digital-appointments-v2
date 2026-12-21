@@ -1,5 +1,4 @@
 
-
 name: DAB CI
 
 on: [push, pull_request]
@@ -65,35 +64,33 @@ jobs:
       - name: Build Docker image
         run: docker build --pull --no-cache -t dab:ci .
 
-      - name: Inspect installed Python packages
+      - name: Validate runtime environment
         run: |
-          docker run --rm dab:ci python -m pip list
-          docker run --rm dab:ci python -m pip show setuptools || true
-
-          # Investigate whether Trivy detects setuptools
-          # through pip's embedded software bill of materials.
           docker run --rm -i dab:ci python - <<'PY'
-          import pip
-          import json
-          from pathlib import Path
+          import os
+          from importlib.metadata import distributions
           from importlib.util import find_spec
 
-          vendor = Path(pip.__file__).parent / "_vendor"
-          sbom = vendor / "bom.cdx.json"
+          import django
+          import psycopg
+          import gunicorn
 
+          print("Django version:", django.get_version())
+          print("Psycopg version:", psycopg.__version__)
+          print("Runtime user ID:", os.getuid())
+          print("Installed pip:", find_spec("pip"))
           print("Installed setuptools:", find_spec("setuptools"))
-          print("Embedded SBOM exists:", sbom.exists())
 
-          if sbom.exists():
-              data = json.loads(sbom.read_text())
-              for component in data.get("components", []):
-                  if component.get("name") == "setuptools":
-                      print("SBOM component:", component)
+          assert os.getuid() != 0, "Container is running as root"
+          assert find_spec("pip") is None, "pip remains installed"
 
-          print("Vendored setuptools:", (vendor / "setuptools").exists())
-          print("Vendored pkg_resources:", (vendor / "pkg_resources").exists())
-          print("PackageIndex files:", list(vendor.rglob("package_index.py")))
+          print("Installed application packages:")
+          for dist in sorted(distributions(), key=lambda d: d.metadata["Name"].lower()):
+              print(dist.metadata["Name"], dist.version)
           PY
+
+      - name: Validate Django within container
+        run: docker run --rm dab:ci python manage.py check
 
       - name: Scan container for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
