@@ -1,4 +1,3 @@
-
 name: DAB CI
 
 on: [push, pull_request]
@@ -96,6 +95,34 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: dab:ci
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: table
+
+  compliance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Open Policy Agent
+        uses: open-policy-agent/setup-opa@v2.4.0
+        with:
+          version: '1.7.1'
+
+      - name: Run infrastructure policy tests
+        run: opa test policy -v
+
+      - name: Validate Render infrastructure configuration
+        run: opa eval --format pretty --fail-defined --data policy --input render.yaml 'data.dab.render.deny[_]'
+
+      - name: Scan repository for vulnerabilities, secrets and misconfigurations
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
           exit-code: '1'
           format: table
