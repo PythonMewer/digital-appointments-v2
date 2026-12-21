@@ -1,4 +1,5 @@
 
+
 name: DAB CI
 
 on: [push, pull_request]
@@ -69,6 +70,31 @@ jobs:
           docker run --rm dab:ci python -m pip list
           docker run --rm dab:ci python -m pip show setuptools || true
 
+          # Investigate whether Trivy detects setuptools
+          # through pip's embedded software bill of materials.
+          docker run --rm -i dab:ci python - <<'PY'
+          import pip
+          import json
+          from pathlib import Path
+          from importlib.util import find_spec
+
+          vendor = Path(pip.__file__).parent / "_vendor"
+          sbom = vendor / "bom.cdx.json"
+
+          print("Installed setuptools:", find_spec("setuptools"))
+          print("Embedded SBOM exists:", sbom.exists())
+
+          if sbom.exists():
+              data = json.loads(sbom.read_text())
+              for component in data.get("components", []):
+                  if component.get("name") == "setuptools":
+                      print("SBOM component:", component)
+
+          print("Vendored setuptools:", (vendor / "setuptools").exists())
+          print("Vendored pkg_resources:", (vendor / "pkg_resources").exists())
+          print("PackageIndex files:", list(vendor.rglob("package_index.py")))
+          PY
+
       - name: Scan container for vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -76,4 +102,3 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '1'
           format: table
-
