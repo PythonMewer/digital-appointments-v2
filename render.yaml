@@ -7,9 +7,6 @@ services:
     plan: free
     autoDeployTrigger: checksPass
     healthCheckPath: /health/
-    dockerCommand: >-
-      sh -c 'python manage.py migrate --noinput &&
-      exec gunicorn dab.wsgi:application --bind "0.0.0.0:${PORT:-8000}"'
     envVars:
       - key: DAB_ENV
         value: production

@@ -1,4 +1,3 @@
-
 FROM python:3.13-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -33,4 +32,5 @@ RUN python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "gunicorn dab.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]
+# Apply migrations in production before starting Gunicorn.
+CMD ["sh", "-c", "set -e; if [ \"${DAB_ENV:-}\" = \"production\" ]; then python manage.py migrate --noinput; fi; exec gunicorn dab.wsgi:application --bind \"0.0.0.0:${PORT:-8000}\""]
