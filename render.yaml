@@ -1,14 +1,15 @@
-
 services:
   - type: web
     name: dab-web
     runtime: docker
     region: frankfurt
     branch: main
-    plan: 0.5c-512mb
+    plan: free
     autoDeployTrigger: checksPass
     healthCheckPath: /health/
-    preDeployCommand: python manage.py migrate --noinput
+    dockerCommand: >-
+      sh -c 'python manage.py migrate --noinput &&
+      exec gunicorn dab.wsgi:application --bind "0.0.0.0:${PORT:-8000}"'
     envVars:
       - key: DAB_ENV
         value: production
@@ -22,8 +23,6 @@ services:
 databases:
   - name: dab-db
     region: frankfurt
-    plan: 0.1c-256mb
+    plan: free
     postgresMajorVersion: "17"
-    diskSizeGB: 1
-    storageAutoscalingEnabled: false
     ipAllowList: []
