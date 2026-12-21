@@ -1,5 +1,5 @@
 
-FROM python:3.13-slim-bookworm
+FROM python:3.13-alpine
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -7,20 +7,23 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Apply available operating system security updates.
-RUN apt-get update \
-    && apt-get upgrade -y \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache
 
 COPY requirements.txt .
 
-# Update pip and install application dependencies.
+# Install and validate application dependencies.
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir -r requirements.txt \
-    && useradd --create-home --uid 10001 dab
+    && python -m pip check \
+    && python -m pip uninstall -y pip
+
+# Create a dedicated non-root application user.
+RUN addgroup -S -g 10001 dab \
+    && adduser -S -D -u 10001 -G dab -h /home/dab dab
 
 COPY --chown=dab:dab . .
 
-# Prepare the static files directory for the non-root user.
+# Prepare the static files directory.
 RUN mkdir -p /app/staticfiles \
     && chown dab:dab /app/staticfiles
 

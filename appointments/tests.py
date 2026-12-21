@@ -5,7 +5,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import close_old_connections
+from django.db import close_old_connections, connections
 from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
 from django.utils import timezone
@@ -278,6 +278,7 @@ class BookingTests(TestCase):
         self.assertEqual(self.first.max_appointments, 5)
 
 
+
 class ConcurrencyTests(TransactionTestCase):
     @skipUnlessDBFeature("has_select_for_update")
     def test_two_customers_compete_for_final_slot(self):
@@ -300,7 +301,8 @@ class ConcurrencyTests(TransactionTestCase):
             except Exception as exc:  # noqa: BLE001
                 results.append(type(exc).__name__)
             finally:
-                close_old_connections()
+                # Close all database connections belonging to this worker thread.
+                connections.close_all()
 
         threads = [Thread(target=worker, args=(point,)) for point in points[:2]]
         for thread in threads:
@@ -311,6 +313,7 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertCountEqual(results, ["booked", "rejected"])
         period.refresh_from_db()
         self.assertEqual(period.dab_appointments, 1)
+
 
 
 class SecurityTests(TestCase):
