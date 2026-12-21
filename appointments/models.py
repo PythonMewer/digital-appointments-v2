@@ -1,4 +1,4 @@
-﻿from typing import ClassVar
+from typing import ClassVar
 
 from django.conf import settings
 from django.core.validators import RegexValidator
@@ -97,7 +97,7 @@ class FieldActivityType(models.Model):
     description = models.CharField(max_length=100)
 
     def __str__(self):
-        return f"{self.code} â€“ {self.description}"
+        return f"{self.code} - {self.description}"
 
 
 class FieldActivityStatus(models.Model):
