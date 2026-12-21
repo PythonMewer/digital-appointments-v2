@@ -1,3 +1,4 @@
+
 import os
 from pathlib import Path
 
@@ -56,15 +57,28 @@ SECURE_HSTS_SECONDS = 3600 if PRODUCTION else 0
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if PRODUCTION else None
 X_FRAME_OPTIONS = "DENY"
 
+# Allow the health-check endpoint to respond to infrastructure probes.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"] if PRODUCTION else []
+
 # Activation and recovery codes are valid for one hour.
 PASSWORD_RESET_TIMEOUT = 3600
 
-# Apply the same login throttling to both portals. Review account lockout risks before live use.
+# Apply the same login throttling to both portals.
+# Review account lockout risks before live use.
 INSTALLED_APPS += ["axes"]
 MIDDLEWARE += ["axes.middleware.AxesMiddleware"]
-AUTHENTICATION_BACKENDS = ["axes.backends.AxesStandaloneBackend", "django.contrib.auth.backends.ModelBackend"]
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
 AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]
 AXES_RESET_ON_SUCCESS = True
 AXES_HTTP_RESPONSE_CODE = 429
+
+# Trust the HTTPS origin of the Render-hosted application.
+if PRODUCTION and os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    CSRF_TRUSTED_ORIGINS.append(
+        "https://" + os.environ["RENDER_EXTERNAL_HOSTNAME"]
+    )
